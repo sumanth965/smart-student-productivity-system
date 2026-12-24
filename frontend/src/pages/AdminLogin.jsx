@@ -7,433 +7,537 @@ const ADMIN_CREDENTIALS = {
 };
 
 const adminStyles = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  .al-root {
+  .al-page {
     font-family: 'Inter', sans-serif;
     min-height: 100vh;
     display: flex;
-    background: #0b0f1a;
-    overflow: hidden;
-    position: relative;
-  }
-
-  /* ── Animated background ── */
-  .al-bg {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .al-bg-grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(25,32,123,0.12) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(25,32,123,0.12) 1px, transparent 1px);
-    background-size: 48px 48px;
-  }
-  .al-blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.35;
-  }
-  .al-blob-1 {
-    width: 520px; height: 520px;
-    background: radial-gradient(circle, #1a2480 0%, transparent 70%);
-    top: -160px; left: -160px;
-    animation: floatBlob 8s ease-in-out infinite;
-  }
-  .al-blob-2 {
-    width: 400px; height: 400px;
-    background: radial-gradient(circle, #ffc107 0%, transparent 70%);
-    bottom: -140px; right: -100px;
-    animation: floatBlob 10s ease-in-out infinite reverse;
-    opacity: 0.18;
-  }
-  .al-blob-3 {
-    width: 280px; height: 280px;
-    background: radial-gradient(circle, #6366f1 0%, transparent 70%);
-    top: 50%; right: 30%;
-    animation: floatBlob 12s ease-in-out infinite;
-    opacity: 0.2;
-  }
-  @keyframes floatBlob {
-    0%, 100% { transform: translate(0,0) scale(1); }
-    33% { transform: translate(20px,-25px) scale(1.04); }
-    66% { transform: translate(-15px,18px) scale(0.96); }
-  }
-
-  /* ── Left panel ── */
-  .al-left {
-    flex: 1;
-    display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding: 3rem 4rem;
-    position: relative;
-    z-index: 10;
+    background: #f9fafb;
+    color: #111827;
+    overflow-x: hidden;
+  }
+
+  /* ── Top Navbar (matches LandingPage) ── */
+  .al-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(25,32,123,0.08);
+    box-shadow: 0 2px 24px rgba(25,32,123,0.06);
+    padding: 0.7rem 1.5rem;
+  }
+  .al-nav-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
   }
   .al-logo {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 4rem;
+    gap: 0.625rem;
+    text-decoration: none;
+    flex-shrink: 0;
   }
   .al-logo-icon {
-    width: 46px; height: 46px;
-    background: linear-gradient(135deg, #19207b, #2d3bbd);
-    border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    color: #ffc107; font-weight: 900; font-size: 1.25rem;
-    box-shadow: 0 8px 24px rgba(25,32,123,0.5);
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #19207b 0%, #2d3ec7 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffc107;
+    font-weight: 900;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 14px rgba(25,32,123,0.28);
     letter-spacing: -0.02em;
+    flex-shrink: 0;
   }
   .al-logo-text {
-    font-size: 1.3rem;
+    font-size: 1.1rem;
     font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -0.02em;
+    color: #19207b;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
   }
   .al-logo-text span { color: #ffc107; }
-
-  .al-left-badge {
-    display: inline-flex;
+  .al-logo-sub {
+    display: block;
+    font-size: 0.58rem;
+    color: #9ca3af;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+  .al-nav-actions {
+    display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: rgba(255,193,7,0.12);
-    border: 1px solid rgba(255,193,7,0.3);
-    color: #ffc107;
-    padding: 0.4rem 1rem;
+  }
+  .al-nav-link {
+    text-decoration: none;
+    color: #374151;
+    font-weight: 500;
+    font-size: 0.875rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    transition: color 0.18s, background 0.18s;
+    white-space: nowrap;
+  }
+  .al-nav-link:hover {
+    color: #19207b;
+    background: rgba(25,32,123,0.06);
+  }
+  .al-nav-btn {
+    background: linear-gradient(135deg, #ffc107 0%, #e6ac00 100%);
+    color: #19207b;
+    padding: 0.525rem 1.25rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 3px 12px rgba(255,193,7,0.4);
+    transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+  }
+  .al-nav-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(255,193,7,0.5);
+    filter: brightness(1.05);
+  }
+
+  /* ── Hero Section (matches LandingPage hero) ── */
+  .al-main {
+    flex: 1;
+    background: linear-gradient(135deg, rgba(25,32,123,0.9) 0%, rgba(25,32,123,0.74) 100%),
+      url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=1920') center/cover no-repeat;
+    display: flex;
+    align-items: center;
+    padding: 3.5rem 1.5rem;
+  }
+  .al-container {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 440px);
+    gap: 3.5rem;
+    align-items: center;
+  }
+
+  /* ── Left Column ── */
+  .al-left {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    color: #fff;
+  }
+  .al-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 1rem;
+    background: #ffc107;
+    color: #19207b;
+    font-weight: 800;
     border-radius: 9999px;
     font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     width: fit-content;
-    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
   }
-  .al-left-badge-dot {
-    width: 6px; height: 6px;
-    background: #ffc107;
+  .al-badge-dot {
+    width: 7px;
+    height: 7px;
+    background: #19207b;
     border-radius: 50%;
-    animation: pulse 2s infinite;
   }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(0.8); }
-  }
-
   .al-left-title {
-    font-size: clamp(2rem, 3.5vw, 3rem);
-    font-weight: 900;
+    font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.025em;
     color: #ffffff;
-    line-height: 1.12;
-    margin-bottom: 1.5rem;
-    letter-spacing: -0.03em;
   }
   .al-left-title span { color: #ffc107; }
-
   .al-left-desc {
-    font-size: 1rem;
-    color: #94a3b8;
-    line-height: 1.7;
-    max-width: 26rem;
-    margin-bottom: 3rem;
+    font-size: 1.05rem;
+    color: #f3f4f6;
+    line-height: 1.65;
+    max-width: 34rem;
   }
-
   .al-feature-list {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.875rem;
+    max-width: 32rem;
+    margin-top: 0.25rem;
   }
   .al-feature {
     display: flex;
     align-items: center;
-    gap: 0.875rem;
+    gap: 0.9rem;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .al-feature:hover {
+    background: rgba(255,255,255,0.16);
+    transform: translateX(3px);
   }
   .al-feature-icon {
-    width: 36px; height: 36px;
-    background: rgba(25,32,123,0.5);
-    border: 1px solid rgba(25,32,123,0.8);
+    width: 38px;
+    height: 38px;
+    background: #ffc107;
     border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-  }
-  .al-feature-icon svg { width: 16px; height: 16px; stroke: #7c85e8; fill: none; }
-  .al-feature-text {
-    font-size: 0.88rem;
-    color: #cbd5e1;
-    font-weight: 500;
-  }
-
-  /* ── Divider ── */
-  .al-divider {
-    width: 1px;
-    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.08) 30%, rgba(255,255,255,0.08) 70%, transparent);
-    align-self: stretch;
-    position: relative;
-    z-index: 10;
-  }
-
-  /* ── Right panel (form) ── */
-  .al-right {
-    flex: 0 0 480px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 3rem 3.5rem;
-    position: relative;
-    z-index: 10;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+  .al-feature-icon svg {
+    width: 18px;
+    height: 18px;
+    stroke: #19207b;
+    fill: none;
+  }
+  .al-feature-text {
+    font-size: 0.92rem;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .al-trust {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #dbe4ff;
+    line-height: 1.7;
   }
 
+  /* ── Right Column (Crisp White Card matching LandingPage) ── */
   .al-card {
     width: 100%;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 24px;
-    padding: 2.5rem;
-    backdrop-filter: blur(20px);
-    box-shadow:
-      0 32px 64px rgba(0,0,0,0.5),
-      inset 0 1px 0 rgba(255,255,255,0.07);
-    transition: transform 0.6s ease, opacity 0.6s ease;
-  }
-  .al-card.animate-in {
-    animation: cardIn 0.6s cubic-bezier(0.22,1,0.36,1) both;
-  }
-  @keyframes cardIn {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .al-shield {
-    width: 64px; height: 64px;
-    background: linear-gradient(135deg, #19207b 0%, #2d3bbd 100%);
+    background: #ffffff;
     border-radius: 16px;
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 1.5rem;
-    box-shadow: 0 12px 32px rgba(25,32,123,0.5);
+    padding: 2.35rem 2.25rem;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.6);
+    border-top: 5px solid #ffc107;
     position: relative;
   }
-  .al-shield::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: 17px;
-    background: linear-gradient(135deg, rgba(255,193,7,0.4), transparent 60%);
-    pointer-events: none;
+  .al-card.animate-in {
+    animation: alCardIn 0.5s cubic-bezier(0.22,1,0.36,1) both;
   }
-  .al-shield svg { width: 28px; height: 28px; stroke: #ffc107; fill: none; }
-
+  @keyframes alCardIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .al-shield {
+    width: 58px;
+    height: 58px;
+    background: linear-gradient(135deg, #19207b 0%, #2d3ec7 100%);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.25rem;
+    box-shadow: 0 10px 24px rgba(25,32,123,0.28);
+  }
+  .al-shield svg {
+    width: 26px;
+    height: 26px;
+    stroke: #ffc107;
+    fill: none;
+  }
   .al-card-title {
     text-align: center;
-    font-size: 1.6rem;
+    font-size: 1.55rem;
     font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -0.025em;
-    margin-bottom: 0.4rem;
+    color: #19207b;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
   }
   .al-card-sub {
     text-align: center;
     font-size: 0.875rem;
-    color: #64748b;
-    margin-bottom: 2rem;
+    color: #6b7280;
+    margin-bottom: 1.75rem;
   }
 
-  /* ── Form elements ── */
-  .al-form { display: flex; flex-direction: column; gap: 1.25rem; }
-
-  .al-field { display: flex; flex-direction: column; gap: 0.5rem; }
+  /* ── Form ── */
+  .al-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+  .al-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
   .al-label {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    color: #94a3b8;
+    color: #19207b;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
   }
   .al-input-wrap { position: relative; }
   .al-input-icon {
     position: absolute;
-    left: 14px; top: 50%; transform: translateY(-50%);
-    width: 18px; height: 18px;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
     pointer-events: none;
-    transition: stroke 0.2s;
+    stroke: #6b7280;
   }
   .al-input {
     width: 100%;
-    background: rgba(255,255,255,0.05);
-    border: 1.5px solid rgba(255,255,255,0.08);
-    border-radius: 12px;
-    padding: 0.8rem 0.875rem 0.8rem 2.75rem;
-    font-size: 0.9rem;
-    color: #ffffff;
+    background: #f9fafb;
+    border: 1.5px solid #d1d5db;
+    border-radius: 10px;
+    padding: 0.78rem 0.875rem 0.78rem 2.65rem;
+    font-size: 0.92rem;
+    color: #111827;
     font-family: inherit;
     outline: none;
-    transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
   }
-  .al-input::placeholder { color: #475569; }
-  .al-input:hover { border-color: rgba(255,255,255,0.16); }
+  .al-input::placeholder { color: #9ca3af; }
+  .al-input:hover { border-color: #9ca3af; }
   .al-input:focus {
+    background: #ffffff;
     border-color: #19207b;
-    background: rgba(25,32,123,0.15);
-    box-shadow: 0 0 0 3px rgba(25,32,123,0.25);
+    box-shadow: 0 0 0 3px rgba(25,32,123,0.14);
   }
-  .al-input:focus + .al-input-focus-ring { opacity: 1; }
-  .al-input.error { border-color: #ef4444; background: rgba(239,68,68,0.06); }
-
+  .al-input.error {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
   .al-eye-btn {
     position: absolute;
-    right: 12px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; cursor: pointer;
-    color: #475569; transition: color 0.2s; padding: 4px;
-  }
-  .al-eye-btn:hover { color: #94a3b8; }
-  .al-eye-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; }
-
-  .al-error-msg {
-    font-size: 0.75rem;
-    color: #ef4444;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #6b7280;
+    transition: color 0.2s;
+    padding: 4px;
     display: flex;
     align-items: center;
-    gap: 0.375rem;
-    margin-top: 0.25rem;
   }
-  .al-error-msg svg { width: 14px; height: 14px; stroke: currentColor; fill: none; flex-shrink: 0; }
+  .al-eye-btn:hover { color: #19207b; }
+  .al-eye-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+  }
 
   .al-alert {
-    background: rgba(239,68,68,0.1);
-    border: 1px solid rgba(239,68,68,0.3);
-    border-radius: 10px;
-    padding: 0.75rem 1rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    border-radius: 8px;
+    padding: 0.72rem 0.9rem;
     font-size: 0.825rem;
-    color: #fca5a5;
+    font-weight: 500;
+    color: #991b1b;
     display: flex;
     align-items: center;
     gap: 0.5rem;
   }
-  .al-alert svg { width: 16px; height: 16px; stroke: currentColor; fill: none; flex-shrink: 0; }
+  .al-alert svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    flex-shrink: 0;
+  }
 
   .al-extras {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 0.25rem;
+    margin-top: 0.1rem;
   }
   .al-remember {
-    display: flex; align-items: center; gap: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     cursor: pointer;
   }
   .al-checkbox {
-    width: 16px; height: 16px;
+    width: 15px;
+    height: 15px;
     accent-color: #19207b;
     cursor: pointer;
   }
   .al-remember-label {
     font-size: 0.825rem;
-    color: #64748b;
+    color: #4b5563;
     user-select: none;
   }
   .al-forgot {
     font-size: 0.825rem;
-    color: #ffc107;
+    color: #19207b;
     text-decoration: none;
     font-weight: 600;
-    transition: color 0.2s, text-decoration 0.2s;
+    transition: color 0.2s;
   }
-  .al-forgot:hover { color: #ffe066; text-decoration: underline; }
+  .al-forgot:hover {
+    color: #d4a000;
+    text-decoration: underline;
+  }
 
   .al-submit {
     width: 100%;
-    padding: 0.9rem 1.5rem;
+    padding: 0.88rem 1.5rem;
     background: linear-gradient(135deg, #19207b 0%, #2634b6 100%);
     border: none;
-    border-radius: 12px;
+    border-radius: 8px;
     color: #ffffff;
     font-size: 0.95rem;
     font-weight: 700;
     font-family: inherit;
     cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
-    box-shadow: 0 8px 24px rgba(25,32,123,0.4);
-    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-    position: relative;
-    overflow: hidden;
-  }
-  .al-submit::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent);
-    pointer-events: none;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    box-shadow: 0 6px 18px rgba(25,32,123,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
   }
   .al-submit:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 32px rgba(25,32,123,0.55);
-    filter: brightness(1.1);
+    background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+    color: #19207b;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(255,193,7,0.4);
   }
   .al-submit:active:not(:disabled) { transform: translateY(0); }
-  .al-submit:disabled { opacity: 0.7; cursor: not-allowed; }
-
+  .al-submit:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+  .al-submit svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+  }
   .al-spinner {
-    width: 18px; height: 18px;
-    border: 2px solid rgba(255,255,255,0.3);
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255,255,255,0.35);
     border-top-color: #fff;
     border-radius: 50%;
-    animation: spin 0.7s linear infinite;
+    animation: alSpin 0.7s linear infinite;
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .al-submit svg { width: 18px; height: 18px; stroke: currentColor; fill: none; }
-
-  .al-back {
-    margin-top: 1.5rem;
-    text-align: center;
-    font-size: 0.8rem;
-    color: #475569;
-  }
-  .al-back a {
-    color: #7c85e8;
-    text-decoration: none;
-    font-weight: 600;
-    transition: color 0.2s;
-  }
-  .al-back a:hover { color: #a5afff; text-decoration: underline; }
+  @keyframes alSpin { to { transform: rotate(360deg); } }
 
   .al-hint {
     margin-top: 1.25rem;
-    background: rgba(25,32,123,0.25);
-    border: 1px solid rgba(25,32,123,0.5);
-    border-radius: 10px;
-    padding: 0.75rem 1rem;
-    font-size: 0.75rem;
-    color: #7c85e8;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-left: 4px solid #19207b;
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-size: 0.78rem;
+    color: #374151;
+    line-height: 1.6;
   }
-  .al-hint strong { color: #a5afff; }
+  .al-hint strong { color: #19207b; }
 
-  /* ── Divider line in form ── */
-  .al-sep {
-    display: flex; align-items: center; gap: 0.75rem;
-    margin: 0.25rem 0;
+  .al-back {
+    margin-top: 1.25rem;
+    text-align: center;
+    font-size: 0.82rem;
+    color: #6b7280;
   }
-  .al-sep-line { flex: 1; height: 1px; background: rgba(255,255,255,0.06); }
-  .al-sep-text { font-size: 0.7rem; color: #334155; font-weight: 600; letter-spacing: 0.05em; }
+  .al-back a {
+    color: #19207b;
+    text-decoration: none;
+    font-weight: 700;
+    transition: color 0.2s;
+  }
+  .al-back a:hover {
+    color: #d4a000;
+    text-decoration: underline;
+  }
+
+  /* ── Highlight Footer Bar (matches LandingPage) ── */
+  .al-footer-strip {
+    background: #19207b;
+    color: #dbe4ff;
+    padding: 1rem 1.5rem;
+    font-size: 0.8rem;
+  }
+  .al-footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .al-footer-links {
+    display: flex;
+    gap: 1.5rem;
+  }
+  .al-footer-links a {
+    color: #ffc107;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .al-footer-links a:hover { text-decoration: underline; }
 
   /* ── Responsive ── */
-  @media (max-width: 900px) {
-    .al-left { display: none; }
-    .al-divider { display: none; }
-    .al-right {
-      flex: 1;
-      padding: 2rem 1.5rem;
+  @media (max-width: 960px) {
+    .al-container {
+      grid-template-columns: 1fr;
+      max-width: 500px;
+      gap: 2.25rem;
     }
-    .al-card { padding: 2rem 1.5rem; }
-    .al-root { justify-content: center; }
+    .al-left {
+      align-items: center;
+      text-align: center;
+    }
+    .al-feature-list {
+      width: 100%;
+      text-align: left;
+    }
+    .al-main {
+      padding: 2.5rem 1.25rem;
+    }
+  }
+  @media (max-width: 520px) {
+    .al-nav { padding: 0.65rem 1rem; }
+    .al-nav-link { display: none; }
+    .al-card { padding: 1.85rem 1.4rem; }
+    .al-left-title { font-size: 1.9rem; }
+    .al-footer-inner {
+      flex-direction: column;
+      text-align: center;
+    }
   }
 `;
 
@@ -444,12 +548,12 @@ const ShieldIcon = () => (
   </svg>
 );
 const MailIcon = () => (
-  <svg className="al-input-icon" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" stroke="#475569" fill="none">
+  <svg className="al-input-icon" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" fill="none">
     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
   </svg>
 );
 const LockIcon = () => (
-  <svg className="al-input-icon" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" stroke="#475569" fill="none">
+  <svg className="al-input-icon" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" fill="none">
     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
   </svg>
@@ -534,152 +638,175 @@ export default function AdminLogin() {
   ];
 
   return (
-    <div className="al-root">
+    <div className="al-page">
       <style>{adminStyles}</style>
-      <div className="al-bg">
-        <div className="al-bg-grid" />
-        <div className="al-blob al-blob-1" />
-        <div className="al-blob al-blob-2" />
-        <div className="al-blob al-blob-3" />
-      </div>
 
-      {/* ── Left Panel ── */}
-      <div className="al-left">
-        <div className="al-logo">
-          <div className="al-logo-icon">S</div>
-          <span className="al-logo-text">SMART<span>STUDENT</span></span>
-        </div>
+      {/* ── Navbar (matching LandingPage) ── */}
+      <nav className="al-nav">
+        <div className="al-nav-inner">
+          <Link to="/" className="al-logo">
+            <div className="al-logo-icon">S</div>
+            <span className="al-logo-text">
+              SMART<span>STUDENT</span>
+              <span className="al-logo-sub">Productivity System</span>
+            </span>
+          </Link>
 
-        <div className="al-left-badge">
-          <span className="al-left-badge-dot" />
-          Admin Portal
-        </div>
-
-        <h1 className="al-left-title">
-          Teacher &amp; Admin<br />
-          <span>Control Center</span>
-        </h1>
-        <p className="al-left-desc">
-          Securely access your administrative dashboard to manage students, assign tasks, and track academic progress across all classes.
-        </p>
-
-        <div className="al-feature-list">
-          {features.map((f, i) => (
-            <div className="al-feature" key={i}>
-              <div className="al-feature-icon">{f.icon}</div>
-              <span className="al-feature-text">{f.text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="al-divider" />
-
-      {/* ── Right Panel (Form) ── */}
-      <div className="al-right">
-        <div className={`al-card ${mounted ? 'animate-in' : ''}`}>
-          <div className="al-shield">
-            <ShieldIcon />
+          <div className="al-nav-actions">
+            <Link to="/" className="al-nav-link">Home</Link>
+            <Link to="/login" className="al-nav-btn">Student Login →</Link>
           </div>
-          <h2 className="al-card-title">Admin Sign In</h2>
-          <p className="al-card-sub">Restricted access — administrators only</p>
+        </div>
+      </nav>
 
-          <form className="al-form" onSubmit={handleSubmit}>
-            {error && (
-              <div className="al-alert">
-                <AlertIcon />
-                {error}
-              </div>
-            )}
-
-            {/* Email */}
-            <div className="al-field">
-              <label className="al-label">Admin Email</label>
-              <div className="al-input-wrap">
-                <MailIcon />
-                <input
-                  className={`al-input${error ? ' error' : ''}`}
-                  type="email"
-                  placeholder="admin@smartstudent.edu"
-                  value={email}
-                  onChange={e => { setEmail(e.target.value); setError(''); }}
-                  required
-                  autoComplete="email"
-                />
-              </div>
+      {/* ── Hero Split Layout ── */}
+      <main className="al-main">
+        <div className="al-container">
+          {/* ── Left Panel ── */}
+          <div className="al-left">
+            <div className="al-badge">
+              <span className="al-badge-dot" />
+              Admin &amp; Teacher Portal
             </div>
 
-            {/* Password */}
-            <div className="al-field">
-              <label className="al-label">Password</label>
-              <div className="al-input-wrap">
-                <LockIcon />
-                <input
-                  className={`al-input${error ? ' error' : ''}`}
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••••"
-                  value={password}
-                  onChange={e => { setPassword(e.target.value); setError(''); }}
-                  required
-                  autoComplete="current-password"
-                  style={{ paddingRight: '2.75rem' }}
-                />
-                <button
-                  type="button"
-                  className="al-eye-btn"
-                  onClick={() => setShowPassword(v => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                </button>
-              </div>
+            <h1 className="al-left-title">
+              Teacher &amp; Admin<br />
+              <span>Control Center</span>
+            </h1>
+            <p className="al-left-desc">
+              Securely access your administrative dashboard to manage students, assign tasks, and track academic progress across all classes.
+            </p>
+
+            <div className="al-feature-list">
+              {features.map((f, i) => (
+                <div className="al-feature" key={i}>
+                  <div className="al-feature-icon">{f.icon}</div>
+                  <span className="al-feature-text">{f.text}</span>
+                </div>
+              ))}
             </div>
 
-            {/* Extras */}
-            <div className="al-extras">
-              <label className="al-remember">
-                <input
-                  type="checkbox"
-                  className="al-checkbox"
-                  checked={rememberMe}
-                  onChange={e => setRememberMe(e.target.checked)}
-                />
-                <span className="al-remember-label">Remember me</span>
-              </label>
-              <a href="#" className="al-forgot">Forgot password?</a>
-            </div>
+            <p className="al-trust">✓ Role-Based Access | ✓ Class &amp; Section Control | ✓ Live Task Tracking</p>
+          </div>
 
-            {/* Submit */}
-            <button type="submit" className="al-submit" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <div className="al-spinner" />
-                  <span>Authenticating...</span>
-                </>
-              ) : (
-                <>
-                  <span>Access Admin Dashboard</span>
-                  <ArrowRightIcon />
-                </>
+          {/* ── Right Panel (Crisp White Sign-In Card) ── */}
+          <div className={`al-card ${mounted ? 'animate-in' : ''}`}>
+            <div className="al-shield">
+              <ShieldIcon />
+            </div>
+            <h2 className="al-card-title">Admin Sign In</h2>
+            <p className="al-card-sub">Restricted access — administrators only</p>
+
+            <form className="al-form" onSubmit={handleSubmit}>
+              {error && (
+                <div className="al-alert">
+                  <AlertIcon />
+                  {error}
+                </div>
               )}
-            </button>
-          </form>
 
-          {/* Demo hint */}
-          <div className="al-hint">
-            <strong>Demo credentials:</strong><br />
-            Email: admin@nmamit.in<br />
-            Password: 123
-          </div>
+              {/* Email */}
+              <div className="al-field">
+                <label className="al-label" htmlFor="admin-email">Admin Email</label>
+                <div className="al-input-wrap">
+                  <MailIcon />
+                  <input
+                    id="admin-email"
+                    className={`al-input${error ? ' error' : ''}`}
+                    type="email"
+                    placeholder="admin@smartstudent.edu"
+                    value={email}
+                    onChange={e => { setEmail(e.target.value); setError(''); }}
+                    required
+                    autoComplete="email"
+                  />
+                </div>
+              </div>
 
-          <div className="al-back">
-            Not an admin?{' '}
-            <Link to="/login">Go to Student Login</Link>
-            {' · '}
-            <Link to="/">Home</Link>
+              {/* Password */}
+              <div className="al-field">
+                <label className="al-label" htmlFor="admin-password">Password</label>
+                <div className="al-input-wrap">
+                  <LockIcon />
+                  <input
+                    id="admin-password"
+                    className={`al-input${error ? ' error' : ''}`}
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••••"
+                    value={password}
+                    onChange={e => { setPassword(e.target.value); setError(''); }}
+                    required
+                    autoComplete="current-password"
+                    style={{ paddingRight: '2.75rem' }}
+                  />
+                  <button
+                    type="button"
+                    className="al-eye-btn"
+                    onClick={() => setShowPassword(v => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Extras */}
+              <div className="al-extras">
+                <label className="al-remember">
+                  <input
+                    type="checkbox"
+                    className="al-checkbox"
+                    checked={rememberMe}
+                    onChange={e => setRememberMe(e.target.checked)}
+                  />
+                  <span className="al-remember-label">Remember me</span>
+                </label>
+                <a href="#" className="al-forgot">Forgot password?</a>
+              </div>
+
+              {/* Submit */}
+              <button type="submit" className="al-submit" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <div className="al-spinner" />
+                    <span>Authenticating...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Access Admin Dashboard</span>
+                    <ArrowRightIcon />
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* Demo hint */}
+            <div className="al-hint">
+              <strong>Demo credentials:</strong><br />
+              Email: admin@nmamit.in<br />
+              Password: 123
+            </div>
+
+            <div className="al-back">
+              Not an admin?{' '}
+              <Link to="/login">Go to Student Login</Link>
+              {' · '}
+              <Link to="/">Home</Link>
+            </div>
           </div>
         </div>
-      </div>
+      </main>
+
+      {/* ── Footer Strip (matching LandingPage) ── */}
+      <footer className="al-footer-strip">
+        <div className="al-footer-inner">
+          <span>© 2025 Smart Student Productivity System. All rights reserved.</span>
+          <div className="al-footer-links">
+            <Link to="/">Home</Link>
+            <Link to="/login">Student Login</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

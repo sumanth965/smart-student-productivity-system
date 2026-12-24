@@ -221,7 +221,7 @@ const Login = () => {
                                         {/* Email / Login ID Input */}
                                         <div className="group/email">
                                             <label htmlFor="email" className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                                                Email or Login ID (USN)
+                                                Email 
                                             </label>
                                             <div className={`relative transition-all duration-300 ${focusedInput === 'email' ? 'scale-105' : 'scale-100'}`}>
                                                 <Mail className={`absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 pointer-events-none transition-colors duration-300 ${focusedInput === 'email' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`} strokeWidth={1.5} />
@@ -232,7 +232,7 @@ const Login = () => {
                                                     onChange={(e) => setEmail(e.target.value)}
                                                     onFocus={() => setFocusedInput('email')}
                                                     onBlur={() => setFocusedInput(null)}
-                                                    placeholder="you@example.com or USN"
+                                                    placeholder="sumanthpoojary@gmail.com "
                                                     required
                                                     aria-label="Email address or Login ID"
                                                     className="w-full pl-12 pr-4 py-3 bg-slate-100/50 dark:bg-slate-900/50 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 transition-all duration-300 focus:outline-none focus:border-blue-500 dark:focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 hover:border-slate-300 dark:hover:border-slate-600"
@@ -254,7 +254,7 @@ const Login = () => {
                                                     onChange={(e) => setPassword(e.target.value)}
                                                     onFocus={() => setFocusedInput('password')}
                                                     onBlur={() => setFocusedInput(null)}
-                                                    placeholder="••••••••"
+                                                    placeholder="NN25MCA149@2026"
                                                     required
                                                     aria-label="Password"
                                                     className="w-full pl-12 pr-12 py-3 bg-slate-100/50 dark:bg-slate-900/50 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 transition-all duration-300 focus:outline-none focus:border-blue-500 dark:focus:border-blue-400 focus:ring-4 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 hover:border-slate-300 dark:hover:border-slate-600"
