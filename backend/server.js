@@ -16,10 +16,10 @@ const responseCache = new Map();
 const MAX_CACHE_SIZE = 100; // Limit cache size to prevent memory issues
 
 const GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
   'gemini-3.1-flash-lite-preview',
-  'gemini-pro',
-  'gemini-1.5-flash-latest',
-  'gemini-1.5-flash',
 ];
 
 // Verify Gemini API Key
@@ -120,19 +120,6 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Message cannot be empty' });
     }
 
-    // Check cache first
-    const cacheKey = message.toLowerCase().trim();
-    if (responseCache.has(cacheKey)) {
-      console.log('✅ Using cached response');
-      const cachedResponse = responseCache.get(cacheKey);
-      return res.status(200).json({
-        success: true,
-        reply: cachedResponse,
-        timestamp: new Date(),
-        cached: true,
-      });
-    }
-
     // Check API Key
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
@@ -145,15 +132,31 @@ app.post('/api/chat', async (req, res) => {
       });
     }
 
-    console.log('✓ API Key found (length:', apiKey.length, ')');
-    console.log('✓ API Key starts with:', apiKey.substring(0, 10) + '...');
-
     // Build prompt with task context and conversation history
     const conversationHistory = Array.isArray(history)
       ? history
         .filter((turn) => turn?.text && (turn?.role === 'user' || turn?.role === 'assistant'))
         .slice(-12)
       : [];
+
+    // Include tasks and recent history in cache key so responses stay context-aware
+    const normalizedTasks = Array.isArray(tasks)
+      ? tasks.map((t) => `${t.id || t._id || t.title}:${t.status || t.completed || ''}:${t.dueDate || ''}`).join('|')
+      : '';
+    const lastTurn = conversationHistory.length > 0 ? conversationHistory[conversationHistory.length - 1].text : '';
+    const cacheKey = `${message.toLowerCase().trim()}::${normalizedTasks}::${conversationHistory.length}:${lastTurn}`;
+    if (responseCache.has(cacheKey)) {
+      console.log('✅ Using cached response');
+      const cachedResponse = responseCache.get(cacheKey);
+      return res.status(200).json({
+        success: true,
+        reply: cachedResponse,
+        timestamp: new Date(),
+        cached: true,
+      });
+    }
+
+    console.log('✓ API Key found (length:', apiKey.length, ')');
 
     const prompt = `
 You are a virtual academic assistant in the Smart Student Productivity System.
@@ -181,7 +184,6 @@ Instructions:
     // Use free tier models with fallbacks
     let result;
     let selectedModel;
-    let lastError;
 
     for (const modelName of GEMINI_MODELS) {
       try {
@@ -192,37 +194,30 @@ Instructions:
         console.log(`✅ Success with model: ${modelName}`);
         break;
       } catch (modelError) {
-        lastError = modelError;
-        console.warn(`⚠️  Model failed: ${modelName} -> ${modelError.message}`);
+        const msg = modelError?.message || String(modelError);
+        console.warn(`⚠️  Model failed: ${modelName} -> ${msg}`);
 
         // Check if it's a quota error
-        if (modelError.status === 429 || modelError.message.includes('429')) {
+        if (modelError?.status === 429 || msg.includes('429')) {
           console.log('ℹ️  Free tier quota exceeded - using fallback response');
           break;
         }
       }
     }
 
-    // If API fails due to quota, use a smart fallback response
+    // If API fails due to quota or model error, use a smart fallback response (do NOT cache fallback)
     if (!result) {
       console.log('⚠️  Using AI-generated fallback response');
 
       // Generate a helpful fallback response based on the message
       const fallbackReply = generateFallbackResponse(message, tasks);
 
-      // Cache the fallback response
-      if (responseCache.size >= MAX_CACHE_SIZE) {
-        const firstKey = responseCache.keys().next().value;
-        responseCache.delete(firstKey);
-      }
-      responseCache.set(cacheKey, fallbackReply);
-
       return res.status(200).json({
         success: true,
         reply: fallbackReply,
         timestamp: new Date(),
         usingFallback: true,
-        message: 'Using fallback response - API quota exceeded. Please try again later.'
+        message: 'Using fallback response - AI service temporarily unavailable. Please try again later.'
       });
     }
 
@@ -265,15 +260,16 @@ Instructions:
     let detailMessage = error.message;
     let statusCode = 500;
 
-    if (error.message.includes('API key')) {
+    const errorMsg = error?.message || '';
+    if (errorMsg.includes('API key')) {
       detailMessage = 'Invalid or expired Gemini API key. Please check your .env file.';
-    } else if (error.message.includes('403')) {
+    } else if (errorMsg.includes('403')) {
       detailMessage = 'Access denied - API key may be invalid or not activated.';
       statusCode = 403;
-    } else if (error.message.includes('404')) {
+    } else if (errorMsg.includes('404')) {
       detailMessage = 'Model not found - check model name.';
       statusCode = 404;
-    } else if (error.status === 429 || error.message.includes('429')) {
+    } else if (error?.status === 429 || errorMsg.includes('429')) {
       detailMessage = 'API quota exceeded. Please try again in a few hours or upgrade your plan.';
       statusCode = 429;
     }

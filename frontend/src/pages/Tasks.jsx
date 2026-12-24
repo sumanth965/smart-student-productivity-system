@@ -99,8 +99,8 @@ export default function StudyFlowTasks() {
       });
 
       setTasks({
-        teacher: all.filter((t) => t.createdBy?._id !== userId).map(mapTask),
-        personal: all.filter((t) => t.createdBy?._id === userId).map(mapTask),
+        teacher: all.filter((t) => t.createdBy?._id !== userId && t.createdBy !== userId).map(mapTask),
+        personal: all.filter((t) => t.createdBy?._id === userId || t.createdBy === userId).map(mapTask),
       });
     } catch (err) {
       console.error("Failed to load tasks:", err);
@@ -183,7 +183,9 @@ export default function StudyFlowTasks() {
       await axios.put(`/api/tasks/${taskId}`, {
         status: next ? "Completed" : "Pending",
         ...(next && studentId ? { completedBy: studentId } : {}),
+        ...(!next && studentId ? { uncompletedBy: studentId } : {}),
       });
+      window.dispatchEvent(new Event("tasks:refresh"));
     } catch {
       setTasks((prev) => ({
         ...prev,
@@ -194,12 +196,23 @@ export default function StudyFlowTasks() {
     }
   };
 
-  const handleDeleteTask = (taskId, type) => {
+  const handleDeleteTask = async (taskId, type) => {
     if (!window.confirm("Delete this task?")) return;
+    const previousList = tasks[type];
     setTasks((prev) => ({
       ...prev,
       [type]: prev[type].filter((t) => t.id !== taskId),
     }));
+    try {
+      await axios.delete(`/api/tasks/${taskId}`);
+      window.dispatchEvent(new Event("tasks:refresh"));
+    } catch {
+      setTasks((prev) => ({
+        ...prev,
+        [type]: previousList,
+      }));
+      alert("Unable to delete task. Please try again.");
+    }
   };
 
   const handleAddTask = async (newTask) => {
@@ -540,9 +553,9 @@ export default function StudyFlowTasks() {
             }}
           >
             {[
-              { mode: "grid", Icon: LayoutGrid },
-              { mode: "list", Icon: LayoutList },
-            ].map(({ mode, Icon }) => (
+              { mode: "grid", icon: LayoutGrid },
+              { mode: "list", icon: LayoutList },
+            ].map(({ mode, icon: ViewIcon }) => (
               <button
                 key={mode}
                 onClick={() => setViewMode(mode)}
@@ -560,7 +573,7 @@ export default function StudyFlowTasks() {
                   transition: "all 0.15s",
                 }}
               >
-                <Icon size={16} />
+                <ViewIcon size={16} />
               </button>
             ))}
           </div>
@@ -759,22 +772,16 @@ function TaskCardReveal({ children, className, index }) {
 /* ══════════════════════════════════════════════════════════════
    TASK CARD
 ══════════════════════════════════════════════════════════════ */
-function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, textPrimary, textMuted, cardBg, border }) {
-  const priority = resolveTaskPriority(task.priority, task.deadline);
-  const pc = PRIORITY_CONFIG[priority] || PRIORITY_CONFIG.medium;
-  const sc = SUBJECT_COLORS[task.subject] || SUBJECT_COLORS.Default;
-  const daysUntil = getDaysUntil(task.deadline);
-  const overdue = isOverdue(task.deadline, task.completed);
-
-  const Checkbox = () => (
+function TaskCheckbox({ completed, isDark, cardBg, onToggle }) {
+  return (
     <button
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
       style={{
         width: 22,
         height: 22,
         borderRadius: 6,
-        border: task.completed ? "none" : `2px solid ${isDark ? "#475569" : "#ccc"}`,
-        background: task.completed ? "#27ae60" : cardBg,
+        border: completed ? "none" : `2px solid ${isDark ? "#475569" : "#ccc"}`,
+        background: completed ? "#27ae60" : cardBg,
         cursor: "pointer",
         display: "flex",
         alignItems: "center",
@@ -783,11 +790,15 @@ function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, t
         transition: "all 0.15s",
       }}
     >
-      {task.completed && <CheckCircle size={13} color="#fff" />}
+      {completed && <CheckCircle size={13} color="#fff" />}
     </button>
   );
+}
 
-  const DeadlineBadge = () => (
+function TaskDeadlineBadge({ deadline, completed, textMuted }) {
+  const daysUntil = getDaysUntil(deadline);
+  const overdue = isOverdue(deadline, completed);
+  return (
     <div
       style={{
         display: "flex",
@@ -803,9 +814,15 @@ function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, t
         ? "Overdue"
         : daysUntil === 0
           ? "Due today"
-          : `${task.deadline.toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ${daysUntil}d`}
+          : `${deadline.toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ${daysUntil}d`}
     </div>
   );
+}
+
+function TaskCard({ task, isDark, viewMode, onToggle, onDelete, onClick, textPrimary, textMuted, cardBg, border }) {
+  const priority = resolveTaskPriority(task.priority, task.deadline);
+  const pc = PRIORITY_CONFIG[priority] || PRIORITY_CONFIG.medium;
+  const sc = SUBJECT_COLORS[task.subject] || SUBJECT_COLORS.Default;
 
   /* LIST ROW */
   if (viewMode === "list") {
@@ -820,9 +837,8 @@ function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, t
           alignItems: "center",
           gap: 16,
           boxShadow: isDark ? "none" : "0 1px 4px rgba(0,0,0,.06)",
-          borderLeft: `4px solid ${pc.bg}`,
           border: `1px solid ${border}`,
-          borderLeftWidth: 4,
+          borderLeft: `4px solid ${pc.bg}`,
           opacity: task.completed ? 0.65 : 1,
           cursor: "pointer",
           transition: "box-shadow 0.2s",
@@ -871,7 +887,7 @@ function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, t
             >
               {task.subject}
             </span>
-            <DeadlineBadge />
+            <TaskDeadlineBadge deadline={task.deadline} completed={task.completed} textMuted={textMuted} />
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -892,7 +908,7 @@ function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, t
               <Trash2 size={14} />
             </button>
           )}
-          <Checkbox />
+          <TaskCheckbox completed={task.completed} isDark={isDark} cardBg={cardBg} onToggle={onToggle} />
         </div>
       </div>
     );
@@ -969,7 +985,7 @@ function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, t
             <Flag size={10} />
             {priority}
           </span>
-          <Checkbox />
+          <TaskCheckbox completed={task.completed} isDark={isDark} cardBg={cardBg} onToggle={onToggle} />
         </div>
 
         {/* Title */}
@@ -1040,7 +1056,7 @@ function TaskCard({ task, isDark, viewMode, type, onToggle, onDelete, onClick, t
             marginTop: "auto",
           }}
         >
-          <DeadlineBadge />
+          <TaskDeadlineBadge deadline={task.deadline} completed={task.completed} textMuted={textMuted} />
           {onDelete && (
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
@@ -1361,7 +1377,7 @@ function EmptyState({ isDark, tab, filter, cardBg, textPrimary, textMuted }) {
   );
 }
 
-function LoadingSkeleton({ isDark, cardBg }) {
+function LoadingSkeleton({ isDark }) {
   const pulse = isDark ? "#1e293b" : "#e2e8f0";
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

@@ -54,7 +54,6 @@ export default function DashboardNavbar({
 
         // Generate notifications from tasks
         const taskNotifications = [];
-        const now = new Date();
 
         allTasks.forEach(task => {
           if (task.status === 'Completed') return;
@@ -158,13 +157,6 @@ export default function DashboardNavbar({
     sessionStorage.removeItem('student_token');
     sessionStorage.removeItem('student_user');
     navigate('/login');
-  };
-
-  const handleAdminClick = () => {
-    setShowAdminAuth(true);
-    setAdminError('');
-    setAdminName('');
-    setAdminPassword('');
   };
 
   const handleAdminAuth = () => {

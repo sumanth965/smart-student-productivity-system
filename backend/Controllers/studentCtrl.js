@@ -1,5 +1,8 @@
+const mongoose = require('mongoose');
 const User = require('../Model/user');
 const Task = require('../Model/task');
+
+const isValidObjectId = (id) => mongoose.isValidObjectId(id);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // STUDENT CONTROLLER ENDPOINTS
@@ -27,6 +30,10 @@ exports.getAllStudents = async (req, res) => {
 // GET student by ID
 exports.getStudentById = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.id)) {
+            return res.status(400).json({ success: false, message: 'Invalid student ID' });
+        }
+
         const student = await User.findById(req.params.id)
             .select('-password')
             .populate('assignedTasks');
@@ -68,6 +75,22 @@ exports.createStudent = async (req, res) => {
             }
         }
 
+        // Check if email already exists (when provided)
+        if (normalizedEmail) {
+            const existingEmail = await User.findOne({ email: normalizedEmail });
+            if (existingEmail) {
+                return res.status(409).json({ success: false, message: 'A user with this email already exists' });
+            }
+        }
+
+        const effectiveLoginId = normalizedLoginId || usn.toUpperCase();
+        if (!normalizedLoginId) {
+            const existingLogin = await User.findOne({ loginId: effectiveLoginId });
+            if (existingLogin) {
+                return res.status(409).json({ success: false, message: 'This login ID is already in use' });
+            }
+        }
+
         // Create new student
         const newStudent = new User({
             name,
@@ -83,19 +106,22 @@ exports.createStudent = async (req, res) => {
             parentPhone: parentPhone || '',
             status: status || 'Active',
             notes: notes || '',
-            loginId: normalizedLoginId || name.toUpperCase(),
+            loginId: effectiveLoginId,
             password: password || `${usn.toUpperCase()}@2026`,
             role: 'student',
             createdBy: createdBy || 'teacher',
-            isActive: status === 'Active',
+            isActive: (status || 'Active') === 'Active',
         });
 
         await newStudent.save();
 
+        const safeStudent = newStudent.toObject({ versionKey: false });
+        delete safeStudent.password;
+
         return res.status(201).json({
             success: true,
             message: 'Student created successfully',
-            data: newStudent.toObject({ versionKey: false }),
+            data: safeStudent,
         });
     } catch (error) {
         console.error('Error creating student:', error);
@@ -107,11 +133,32 @@ exports.createStudent = async (req, res) => {
 exports.updateStudent = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid student ID' });
+        }
+
         const updates = { ...req.body };
 
         // Don't allow updates to loginId or password through this endpoint
         delete updates.loginId;
         delete updates.password;
+        delete updates.role;
+
+        // Normalize blank email so sparse unique index never collides on empty strings
+        let unsetFields;
+        if (updates.email !== undefined) {
+            const normalizedEmail = typeof updates.email === 'string' ? updates.email.trim().toLowerCase() : '';
+            if (!normalizedEmail) {
+                delete updates.email;
+                unsetFields = { email: '' };
+            } else {
+                const duplicate = await User.findOne({ email: normalizedEmail, _id: { $ne: id } });
+                if (duplicate) {
+                    return res.status(409).json({ success: false, message: 'A user with this email already exists' });
+                }
+                updates.email = normalizedEmail;
+            }
+        }
 
         // If status is being updated, sync isActive field
         if (updates.status) {
@@ -123,7 +170,9 @@ exports.updateStudent = async (req, res) => {
             updates.usn = updates.usn.toUpperCase();
         }
 
-        const updatedStudent = await User.findByIdAndUpdate(id, updates, {
+        const updateQuery = unsetFields ? { $set: updates, $unset: unsetFields } : updates;
+
+        const updatedStudent = await User.findByIdAndUpdate(id, updateQuery, {
             new: true,
             runValidators: true,
         })
@@ -149,6 +198,9 @@ exports.updateStudent = async (req, res) => {
 exports.deleteStudent = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid student ID' });
+        }
 
         const deletedStudent = await User.findByIdAndDelete(id);
 
@@ -156,11 +208,19 @@ exports.deleteStudent = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Student not found' });
         }
 
-        // Also remove this student from any assigned tasks
-        await Task.updateMany(
-            { assignedTo: id },
-            { $pull: { assignedTo: id }, $inc: { assignedCount: -1 } }
-        );
+        // Remove this student from any assigned tasks and keep assignedCount accurate
+        const affectedTasks = await Task.find({ assignedTo: id }).select('_id');
+        if (affectedTasks.length > 0) {
+            const affectedIds = affectedTasks.map((t) => t._id);
+            await Task.updateMany(
+                { _id: { $in: affectedIds } },
+                { $pull: { assignedTo: id, completedBy: id } }
+            );
+            await Task.updateMany(
+                { _id: { $in: affectedIds } },
+                [{ $set: { assignedCount: { $size: '$assignedTo' } } }]
+            );
+        }
 
         return res.status(200).json({
             success: true,
@@ -268,6 +328,9 @@ exports.createTask = async (req, res) => {
 exports.createStudentSelfTask = async (req, res) => {
     try {
         const { studentId } = req.params;
+        if (!isValidObjectId(studentId)) {
+            return res.status(400).json({ success: false, message: 'Invalid student ID' });
+        }
         const { title, description, subject, dueDate, priority } = req.body;
 
         if (!title || !description || !subject || !dueDate) {
@@ -320,6 +383,9 @@ exports.createStudentSelfTask = async (req, res) => {
 exports.getStudentTasks = async (req, res) => {
     try {
         const { studentId } = req.params;
+        if (!isValidObjectId(studentId)) {
+            return res.status(400).json({ success: false, message: 'Invalid student ID' });
+        }
 
         const tasks = await Task.find({
             $or: [
@@ -345,9 +411,13 @@ exports.getStudentTasks = async (req, res) => {
 exports.updateTask = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid task ID' });
+        }
         const {
             status,
             completedBy,
+            uncompletedBy,
             title,
             description,
             subject,
@@ -374,6 +444,9 @@ exports.updateTask = async (req, res) => {
         if (dueDate !== undefined) updates.dueDate = new Date(dueDate);
         if (completedBy) {
             updates.$addToSet = { completedBy };
+        }
+        if (uncompletedBy) {
+            updates.$pull = { completedBy: uncompletedBy };
         }
 
         const hasExplicitAssignment = Array.isArray(assignedTo);
@@ -444,6 +517,9 @@ exports.updateTask = async (req, res) => {
 exports.deleteTask = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ success: false, message: 'Invalid task ID' });
+        }
 
         const deletedTask = await Task.findByIdAndDelete(id);
 

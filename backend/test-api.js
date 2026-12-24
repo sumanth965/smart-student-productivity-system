@@ -25,7 +25,7 @@ async function testApi() {
                 rollNo: 'T001',
                 phone: '9876543210',
                 email: `test${Date.now()}@example.com`,
-                class: '12A',
+                class: 'BCA',
                 section: 'A',
                 joinYear: '2024',
                 passoutYear: '2026',
@@ -71,7 +71,7 @@ async function testApi() {
                     title: 'Test Task',
                     description: 'This is a test task assignment',
                     subject: 'Mathematics',
-                    class: '12A',
+                    class: 'BCA',
                     section: 'A',
                     dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
                     priority: 'Medium'

@@ -8,7 +8,7 @@ export default function AIInsightsPanel({ tasks, isDark, delay = 0.3 }) {
   ).length;
   const overdueTasks = tasks.filter((t) => isOverdue(t.deadline, t.completed));
   const completed = tasks.filter((t) => t.completed).length;
-  const productivity = Math.round((completed / tasks.length) * 100);
+  const productivity = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0;
 
   return (
     <ScrollReveal delay={delay} className={`rounded-2xl backdrop-blur-md p-6 shadow-2xl ring-1 ${isDark ? 'bg-gradient-to-br from-slate-800/80 to-blue-900/40 ring-blue-700/30' : 'bg-gradient-to-br from-white/80 to-blue-50/80 ring-blue-200/30'}`}>

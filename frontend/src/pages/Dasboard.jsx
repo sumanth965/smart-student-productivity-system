@@ -28,7 +28,7 @@ export default function Dashboard() {
     completed: task.status === 'Completed',
     description: task.description,
     createdAt: new Date(task.createdAt),
-    sourceType: task.createdBy?._id === currentStudentId ? 'self' : 'teacher',
+    sourceType: (task.createdBy?._id === currentStudentId || task.createdBy === currentStudentId) ? 'self' : 'teacher',
   }), []);
 
   const loadAssignedTasks = useCallback(async () => {
@@ -56,7 +56,9 @@ export default function Dashboard() {
   }, [mapApiTaskToDashboardTask, resolveUserId]);
 
   useEffect(() => {
-    loadAssignedTasks();
+    const timer = window.setTimeout(() => {
+      loadAssignedTasks();
+    }, 0);
 
     const handleRefresh = () => loadAssignedTasks();
     const handleFocus = () => loadAssignedTasks();
@@ -65,6 +67,7 @@ export default function Dashboard() {
     window.addEventListener('focus', handleFocus);
 
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener('tasks:refresh', handleRefresh);
       window.removeEventListener('focus', handleFocus);
     };
@@ -117,6 +120,7 @@ export default function Dashboard() {
       await axios.put(`/api/tasks/${taskId}`, {
         status: nextCompleted ? 'Completed' : 'Pending',
         ...(nextCompleted && studentId ? { completedBy: studentId } : {}),
+        ...(!nextCompleted && studentId ? { uncompletedBy: studentId } : {}),
       });
       window.dispatchEvent(new Event('tasks:refresh'));
     } catch (error) {
@@ -128,11 +132,21 @@ export default function Dashboard() {
     }
   }, [studentId, tasks]);
 
-  const handleDeleteTask = useCallback((taskId) => {
-    if (window.confirm('Are you sure you want to delete this task?')) {
-      setTasks((prevTasks) => prevTasks.filter((task) => task.id !== taskId));
+  const handleDeleteTask = useCallback(async (taskId) => {
+    if (!window.confirm('Are you sure you want to delete this task?')) return;
+
+    const previousTasks = tasks;
+    setTasks((prevTasks) => prevTasks.filter((task) => task.id !== taskId));
+
+    try {
+      await axios.delete(`/api/tasks/${taskId}`);
+      window.dispatchEvent(new Event('tasks:refresh'));
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+      setTasks(previousTasks);
+      alert('Could not delete task. Please try again.');
     }
-  }, []);
+  }, [tasks]);
 
   const filteredTasks = useMemo(() => tasks
     .filter((task) => {

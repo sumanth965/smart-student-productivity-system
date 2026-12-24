@@ -413,7 +413,7 @@ const FilterTabs = ({ filter, setFilter, overdueCount }) => {
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
-export default function DeadlineReminder({ isDark = false }) {
+export default function DeadlineReminder() {
   const navigate = useNavigate();
   const onNavigateBack = () => navigate('/dashboard');
 

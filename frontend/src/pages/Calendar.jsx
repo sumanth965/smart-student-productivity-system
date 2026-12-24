@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardNavbar from '../components/dashboard/DashboardNavbar';
 import axios from '../lib/axios';
@@ -60,22 +60,29 @@ function StatCard({ icon: Icon, label, value, change, bgGradient, iconColor, isD
 }
 
 /* ─────────────────────────────────────────
-   Confetti
+   Confetti (deterministic positions so render is pure)
 ───────────────────────────────────────── */
+const CONFETTI_PIECES = Array.from({ length: 50 }, (_, i) => ({
+  left: `${(i * 37) % 100}%`,
+  color: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][i % 5],
+  delay: `${((i * 19) % 20) / 10}s`,
+  duration: `${2 + ((i * 13) % 20) / 10}s`,
+}));
+
 function Confetti({ show }) {
   if (!show) return null;
   return (
     <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
-      {[...Array(50)].map((_, i) => (
+      {CONFETTI_PIECES.map((piece, i) => (
         <div
           key={i}
           className="absolute w-2.5 h-2.5 rounded-full animate-confetti"
           style={{
-            left: `${Math.random() * 100}%`,
+            left: piece.left,
             top: '-10px',
-            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][Math.floor(Math.random() * 5)],
-            animationDelay: `${Math.random() * 2}s`,
-            animationDuration: `${2 + Math.random() * 2}s`,
+            backgroundColor: piece.color,
+            animationDelay: piece.delay,
+            animationDuration: piece.duration,
           }}
         />
       ))}
@@ -158,7 +165,7 @@ export default function CalendarPage() {
     if (!token) navigate('/login');
   }, [navigate]);
 
-  const loadCalendarEvents = async () => {
+  const loadCalendarEvents = useCallback(async () => {
     try {
       setLoadingEvents(true);
       const persisted = localStorage.getItem('student_user') || sessionStorage.getItem('student_user');
@@ -175,7 +182,7 @@ export default function CalendarPage() {
     } finally {
       setLoadingEvents(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadCalendarEvents();
@@ -186,7 +193,7 @@ export default function CalendarPage() {
       window.removeEventListener('tasks:refresh', onRefresh);
       window.removeEventListener('focus', onRefresh);
     };
-  }, []);
+  }, [loadCalendarEvents]);
 
   /* ── calendar math ── */
   const getDaysInMonth = (date) => {
@@ -259,9 +266,12 @@ export default function CalendarPage() {
     events.filter((e) => isSameDay(e.date, date) && (filterType === 'all' || e.type === filterType));
 
   const handleAddEvent = () => {
+    const year = selectedDate.getFullYear();
+    const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+    const day = String(selectedDate.getDate()).padStart(2, '0');
     setEventForm({
       title: '', description: '',
-      date: selectedDate.toISOString().split('T')[0],
+      date: `${year}-${month}-${day}`,
       time: '12:00', type: 'personal', priority: 'medium', category: 'study',
     });
     setShowAddModal(true);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 
 const ADMIN_CREDENTIALS = {
@@ -502,10 +502,8 @@ export default function AdminLogin() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [mounted, setMounted] = useState(false);
+  const [mounted] = useState(true);
   const navigate = useNavigate();
-
-  useEffect(() => { setMounted(true); }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

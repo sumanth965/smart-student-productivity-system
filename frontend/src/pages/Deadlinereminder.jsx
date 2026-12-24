@@ -20,7 +20,7 @@ const mapApiTask = (task, currentStudentId) => ({
   dueDate: new Date(task.dueDate),
   completed: task.status === 'Completed',
   priority: task.priority?.toLowerCase() || 'medium',
-  sourceType: task.createdBy?._id === currentStudentId ? 'self' : 'teacher',
+  sourceType: (task.createdBy?._id === currentStudentId || task.createdBy === currentStudentId) ? 'self' : 'teacher',
 });
 
 const getTaskState = (task) => {
@@ -617,6 +617,7 @@ const SectionHeader = ({ label, Icon, gradient, count, isOverdue, isDark }) => (
 export default function DeadlineReminder() {
   const { isDark, setIsDark } = useTheme();
   const [tasks, setTasks] = useState([]);
+  const [studentId, setStudentId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('all');
@@ -641,11 +642,12 @@ export default function DeadlineReminder() {
       const persisted = localStorage.getItem('student_user') || sessionStorage.getItem('student_user');
       if (!persisted) { setTasks([]); setError('Please log in to view your deadline reminders.'); return; }
       const parsed = JSON.parse(persisted);
-      const studentId = resolveUserId(parsed);
-      if (!studentId) { setTasks([]); setError('Unable to identify the student account. Please log in again.'); return; }
-      const response = await axios.get(`/api/students/${studentId}/tasks`);
+      const id = resolveUserId(parsed);
+      if (!id) { setTasks([]); setError('Unable to identify the student account. Please log in again.'); return; }
+      setStudentId(id);
+      const response = await axios.get(`/api/students/${id}/tasks`);
       const loaded = Array.isArray(response.data?.data)
-        ? response.data.data.map(t => mapApiTask(t, studentId)) : [];
+        ? response.data.data.map(t => mapApiTask(t, id)) : [];
       setTasks(loaded);
     } catch (err) {
       console.error('Failed to load deadline reminders:', err);
@@ -666,16 +668,6 @@ export default function DeadlineReminder() {
       window.removeEventListener('focus', handleRefresh);
     };
   }, [loadTasks]);
-
-  useEffect(() => {
-    const saved = localStorage.getItem('darkMode');
-    if (saved !== null) setIsDark(JSON.parse(saved));
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem('darkMode', JSON.stringify(isDark));
-    document.documentElement.classList.toggle('dark', isDark);
-  }, [isDark]);
 
   const summary = useMemo(() => ({
     total: tasks.length,
@@ -704,35 +696,90 @@ export default function DeadlineReminder() {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: nowCompleted } : t));
     fireToast(nowCompleted ? 'Task completed!' : 'Task marked pending');
     try {
-      await axios.put(`/api/tasks/${id}`, { status: nowCompleted ? 'Completed' : 'Pending' });
+      await axios.put(`/api/tasks/${id}`, {
+        status: nowCompleted ? 'Completed' : 'Pending',
+        ...(nowCompleted && studentId ? { completedBy: studentId } : {}),
+        ...(!nowCompleted && studentId ? { uncompletedBy: studentId } : {}),
+      });
       window.dispatchEvent(new Event('tasks:refresh'));
     } catch {
       setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !nowCompleted } : t));
       fireToast('Failed to update task', 'error');
     }
+  }, [tasks, studentId, fireToast]);
+
+  const handleSnooze = useCallback(async (id) => {
+    const target = tasks.find(t => t.id === id);
+    if (!target) return;
+    const prevDueDate = target.dueDate;
+    const nextDueDate = new Date(target.dueDate.getTime() + 3600000);
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, dueDate: nextDueDate } : t));
+    try {
+      await axios.put(`/api/tasks/${id}`, { dueDate: nextDueDate });
+      window.dispatchEvent(new Event('tasks:refresh'));
+      fireToast('Snoozed for 1 hour', 'info');
+    } catch {
+      setTasks(prev => prev.map(t => t.id === id ? { ...t, dueDate: prevDueDate } : t));
+      fireToast('Failed to snooze task', 'error');
+    }
   }, [tasks, fireToast]);
 
-  const handleSnooze = useCallback((id) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, dueDate: new Date(t.dueDate.getTime() + 3600000) } : t));
-    fireToast('Snoozed for 1 hour', 'info');
-  }, [fireToast]);
-
-  const handleDelete = useCallback((id) => {
+  const handleDelete = useCallback(async (id) => {
+    const prevTasks = tasks;
     setTasks(prev => prev.filter(t => t.id !== id));
-    fireToast('Task deleted', 'error');
-  }, [fireToast]);
+    try {
+      await axios.delete(`/api/tasks/${id}`);
+      window.dispatchEvent(new Event('tasks:refresh'));
+      fireToast('Task deleted', 'error');
+    } catch {
+      setTasks(prevTasks);
+      fireToast('Failed to delete task', 'error');
+    }
+  }, [tasks, fireToast]);
 
-  const handleAdd = useCallback((task) => {
-    setTasks(prev => [task, ...prev]);
-    fireToast('Task created!');
-  }, [fireToast]);
+  const handleAdd = useCallback(async (task) => {
+    if (!studentId) {
+      fireToast('Please log in again to create tasks', 'error');
+      return;
+    }
+    try {
+      const response = await axios.post(`/api/students/${studentId}/tasks`, {
+        title: task.title,
+        description: task.description || 'Self assigned task',
+        subject: task.subject,
+        dueDate: task.dueDate,
+        priority: (task.priority || 'medium').charAt(0).toUpperCase() + (task.priority || 'medium').slice(1),
+      });
+      if (response.data?.data) {
+        const saved = mapApiTask(response.data.data, studentId);
+        setTasks(prev => [saved, ...prev]);
+        window.dispatchEvent(new Event('tasks:refresh'));
+      }
+      fireToast('Task created!');
+    } catch {
+      fireToast('Failed to create task', 'error');
+    }
+  }, [studentId, fireToast]);
 
-  const handleCompleteAllOverdue = useCallback(() => {
+  const handleCompleteAllOverdue = useCallback(async () => {
     const ids = tasks.filter(t => getTaskState(t) === 'overdue').map(t => t.id);
     if (!ids.length) return;
+    const prevTasks = tasks;
     setTasks(prev => prev.map(t => ids.includes(t.id) ? { ...t, completed: true } : t));
-    fireToast(`${ids.length} overdue tasks completed!`);
-  }, [tasks, fireToast]);
+    try {
+      await Promise.all(ids.map(id =>
+        axios.put(`/api/tasks/${id}`, {
+          status: 'Completed',
+          ...(studentId ? { completedBy: studentId } : {}),
+        })
+      ));
+      window.dispatchEvent(new Event('tasks:refresh'));
+      fireToast(`${ids.length} overdue tasks completed!`);
+    } catch {
+      setTasks(prevTasks);
+      fireToast('Failed to complete all overdue tasks', 'error');
+    }
+  }, [tasks, studentId, fireToast]);
 
   const sectionMeta = [
     { key: 'overdue', label: 'Overdue', Icon: AlertCircle, gradient: 'from-red-500 to-rose-500' },

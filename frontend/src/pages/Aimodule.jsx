@@ -309,10 +309,12 @@ export default function AIModule() {
     const onNavigateBack = () => navigate('/dashboard');
     const [tasks, setTasks] = useState([]);
     const [isAnalyzing, setIsAnalyzing] = useState(true);
-    const [showExportModal, setShowExportModal] = useState(false);
+    const [showCompletionToast, setShowCompletionToast] = useState(false);
     const [error, setError] = useState('');
     const [lastUpdated, setLastUpdated] = useState(null);
     const loadingRef = useRef(false);
+    const analyzingTimerRef = useRef(null);
+    const toastTimerRef = useRef(null);
 
     const resolveUserId = useCallback((user) => user?._id || user?.id || '', []);
 
@@ -378,7 +380,13 @@ export default function AIModule() {
             setTasks(SAMPLE_TASKS.slice(0, 8));
             setLastUpdated(new Date());
         } finally {
-            setTimeout(() => setIsAnalyzing(false), 600);
+            if (analyzingTimerRef.current) window.clearTimeout(analyzingTimerRef.current);
+            analyzingTimerRef.current = window.setTimeout(() => {
+                setIsAnalyzing(false);
+                setShowCompletionToast(true);
+                if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+                toastTimerRef.current = window.setTimeout(() => setShowCompletionToast(false), 4000);
+            }, 600);
             loadingRef.current = false;
         }
     }, [mapApiTaskToAiTask, resolveUserId]);
@@ -394,6 +402,8 @@ export default function AIModule() {
 
         return () => {
             window.clearInterval(autoRefresh);
+            if (analyzingTimerRef.current) window.clearTimeout(analyzingTimerRef.current);
+            if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
             window.removeEventListener('tasks:refresh', handleRefresh);
             window.removeEventListener('focus', handleFocus);
         };
@@ -565,13 +575,16 @@ export default function AIModule() {
 
                             {/* TOAST NOTIFICATION */}
                             <AnimatePresence>
-                                <motion.div
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    className="fixed top-20 right-6 px-6 py-4 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold shadow-2xl shadow-purple-500/40 backdrop-blur-xl z-40"
-                                >
-                                    ✨ Analysis Complete: {stats.highRisk} high-risk tasks detected
-                                </motion.div>
+                                {showCompletionToast && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 20 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="fixed top-20 right-6 px-6 py-4 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold shadow-2xl shadow-purple-500/40 backdrop-blur-xl z-40"
+                                    >
+                                        ✨ Analysis Complete: {stats.highRisk} high-risk tasks detected
+                                    </motion.div>
+                                )}
                             </AnimatePresence>
 
                             {/* OVERVIEW STATS */}

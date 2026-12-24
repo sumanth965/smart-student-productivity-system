@@ -218,12 +218,43 @@ function DeleteModal({ student, onConfirm, onCancel }) {
 
 // View Tasks Modal
 function ViewTasksModal({ student, onClose }) {
+    const [studentTasks, setStudentTasks] = useState([]);
+    const [tasksLoading, setTasksLoading] = useState(true);
+    const [tasksError, setTasksError] = useState('');
+
+    useEffect(() => {
+        if (!student) return;
+        let cancelled = false;
+        const load = async () => {
+            setTasksLoading(true);
+            setTasksError('');
+            try {
+                const studentId = student._id || student.id;
+                const resp = await axios.get(`/api/students/${studentId}/tasks`);
+                if (!cancelled) {
+                    const list = Array.isArray(resp.data?.data) ? resp.data.data : [];
+                    setStudentTasks(list);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setTasksError(err.response?.data?.message || 'Failed to load student tasks.');
+                }
+            } finally {
+                if (!cancelled) setTasksLoading(false);
+            }
+        };
+        load();
+        return () => { cancelled = true; };
+    }, [student]);
+
     if (!student) return null;
-    const mockTasks = [
-        { id: 1, title: 'Math Assignment #3', status: 'Pending', due: '2026-03-10' },
-        { id: 2, title: 'English Essay', status: 'Submitted', due: '2026-03-05' },
-        { id: 3, title: 'Physics Lab Report', status: 'Overdue', due: '2026-03-01' },
-    ];
+
+    const getDisplayStatus = (task) => {
+        if (task.status === 'Completed') return 'Completed';
+        if (task.dueDate && new Date(task.dueDate) < new Date()) return 'Overdue';
+        return task.status || 'Pending';
+    };
+
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
             <div className="bg-white rounded-3xl shadow-2xl p-5 md:p-6 max-w-md w-full border border-blue-100 max-h-[80vh] flex flex-col">
@@ -237,20 +268,33 @@ function ViewTasksModal({ student, onClose }) {
                     </button>
                 </div>
                 <div className="space-y-3 overflow-y-auto pr-1 flex-1">
-                    {mockTasks.map(task => (
-                        <div key={task.id} className="flex items-start md:items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
-                            <div className="min-w-0">
-                                <p className="font-semibold text-sm text-slate-800 truncate">{task.title}</p>
-                                <p className="text-xs text-slate-500">Due: {task.due}</p>
-                            </div>
-                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0
-                ${task.status === 'Submitted' ? 'bg-emerald-100 text-emerald-700'
-                                    : task.status === 'Overdue' ? 'bg-red-100 text-red-700'
-                                        : 'bg-amber-100 text-amber-700'}`}>
-                                {task.status}
-                            </span>
-                        </div>
-                    ))}
+                    {tasksLoading ? (
+                        <div className="py-8 text-center text-slate-400 text-sm">Loading tasks...</div>
+                    ) : tasksError ? (
+                        <div className="py-8 text-center text-red-500 text-sm">{tasksError}</div>
+                    ) : studentTasks.length === 0 ? (
+                        <div className="py-8 text-center text-slate-400 text-sm">No tasks assigned to this student.</div>
+                    ) : (
+                        studentTasks.map(task => {
+                            const status = getDisplayStatus(task);
+                            return (
+                                <div key={task._id || task.id} className="flex items-start md:items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 gap-2">
+                                    <div className="min-w-0">
+                                        <p className="font-semibold text-sm text-slate-800 truncate">{task.title}</p>
+                                        <p className="text-xs text-slate-500">
+                                            Due: {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : '—'}
+                                        </p>
+                                    </div>
+                                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0
+                                        ${status === 'Completed' ? 'bg-emerald-100 text-emerald-700'
+                                            : status === 'Overdue' ? 'bg-red-100 text-red-700'
+                                                : 'bg-amber-100 text-amber-700'}`}>
+                                        {status}
+                                    </span>
+                                </div>
+                            );
+                        })
+                    )}
                 </div>
                 <button
                     onClick={onClose}
@@ -392,7 +436,7 @@ function CSVImportModal({ onClose, onImport }) {
                         <div className="flex gap-3">
                             <button onClick={() => setStep('upload')} className="flex-1 py-2.5 rounded-xl border-2 border-slate-200 font-semibold text-slate-600 text-sm hover:bg-slate-50 transition-all">Back</button>
                             <button
-                                onClick={() => { onImport(preview); setStep('success'); }}
+                                onClick={async () => { await onImport(preview); }}
                                 className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold text-sm hover:shadow-lg transition-all"
                             >
                                 ✅ Confirm
@@ -600,14 +644,13 @@ export default function AdminTeacher() {
     const [filterStatus, setFilterStatus] = useState('All');
     const [submitting, setSubmitting] = useState(false);
     const [newRowId, setNewRowId] = useState(null);
-    const [showMobileMenu, setShowMobileMenu] = useState(false);
     const formRef = useRef(null);
 
     // ── Task Assignment State ──────────────────────────────────────────────────
     const [taskForm, setTaskForm] = useState({
         title: '',
         description: '',
-        subject: '',
+        subject: SUBJECT_OPTIONS[0],
         class: 'All',
         section: 'All',
         dueDate: '',
@@ -759,7 +802,6 @@ export default function AdminTeacher() {
         });
         setEditingId(student.id);
         setErrors({});
-        setShowMobileMenu(false);
         formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
@@ -787,10 +829,53 @@ export default function AdminTeacher() {
         console.log(`POST /api/admin/students/${student.id}/resend-login`);
     };
 
-    const handleCSVImport = (csvStudents) => {
-        setStudents(prev => [...csvStudents, ...prev]);
-        console.log('POST /api/admin/students/csv-import', { count: csvStudents.length });
-        addToast('success', `${csvStudents.length} Students Imported! 🎉`, 'Login credentials auto-generated for all.');
+    const handleCSVImport = async (csvStudents) => {
+        const created = [];
+        let failed = 0;
+
+        for (const s of csvStudents) {
+            try {
+                const payload = {
+                    name: s.name,
+                    usn: s.usn,
+                    rollNo: s.rollNo || s.usn,
+                    phone: s.phone || '',
+                    email: s.email || '',
+                    class: CLASS_OPTIONS.includes(s.class) ? s.class : 'BCA',
+                    section: SECTION_OPTIONS.includes(s.section) ? s.section : 'A',
+                    joinYear: s.joinYear || '2026',
+                    passoutYear: s.passoutYear || '2027',
+                    parentPhone: s.parentPhone || '',
+                    status: STATUS_OPTIONS.includes(s.status) ? s.status : 'Active',
+                    notes: s.notes || '',
+                    loginId: generateLoginId(s.usn),
+                    password: generatePassword(s.usn),
+                    createdBy: 'teacher',
+                };
+                const resp = await axios.post('/api/students', payload);
+                const saved = resp.data?.data || resp.data;
+                if (saved) {
+                    created.push({ ...saved, id: saved._id || saved.id });
+                }
+            } catch (err) {
+                failed += 1;
+                console.warn('CSV import row failed:', s.usn, err.response?.data?.message || err.message);
+            }
+        }
+
+        if (created.length > 0) {
+            setStudents(prev => [...created, ...prev]);
+        }
+
+        if (failed > 0) {
+            addToast(
+                created.length > 0 ? 'info' : 'error',
+                `Imported ${created.length} of ${csvStudents.length}`,
+                `${failed} row(s) skipped (duplicate or invalid data).`
+            );
+        } else {
+            addToast('success', `${created.length} Students Imported! 🎉`, 'Saved to database with login credentials.');
+        }
         setShowCSVModal(false);
     };
 
@@ -841,7 +926,7 @@ export default function AdminTeacher() {
             setTaskForm({
                 title: '',
                 description: '',
-                subject: '',
+                subject: SUBJECT_OPTIONS[0],
                 class: 'All',
                 section: 'All',
                 dueDate: '',
@@ -1194,7 +1279,7 @@ export default function AdminTeacher() {
 
                                 <select value={filterSection} onChange={e => setFilterSection(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white/80 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 min-w-[130px]">
                                     <option value="All">All Sections</option>
-                                    {SECTION_OPTIONS.map(s => <option key={s}>Section {s}</option>)}
+                                    {SECTION_OPTIONS.map(s => <option key={s} value={s}>Section {s}</option>)}
                                 </select>
 
                                 <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white/80 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30 min-w-[130px]">
@@ -1227,7 +1312,7 @@ export default function AdminTeacher() {
                                     </select>
                                     <select value={filterSection} onChange={e => setFilterSection(e.target.value)} className="flex-1 px-2.5 py-2 rounded-lg border border-slate-200 bg-white/80 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30">
                                         <option value="All">All Sec</option>
-                                        {SECTION_OPTIONS.map(s => <option key={s}>Sec {s}</option>)}
+                                        {SECTION_OPTIONS.map(s => <option key={s} value={s}>Sec {s}</option>)}
                                     </select>
                                     <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="flex-1 px-2.5 py-2 rounded-lg border border-slate-200 bg-white/80 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30">
                                         <option value="All">All</option>
