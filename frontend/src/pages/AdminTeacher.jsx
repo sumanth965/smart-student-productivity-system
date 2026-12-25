@@ -33,7 +33,7 @@ function validateStudent(data, existingStudents, editingId) {
         errors.usn = 'USN is required';
     } else {
         const dup = existingStudents.find(
-            s => s.usn.toUpperCase() === data.usn.toUpperCase() && s.id !== editingId
+            s => (s.usn || '').toUpperCase() === data.usn.toUpperCase() && s.id !== editingId
         );
         if (dup) errors.usn = 'USN already exists';
     }
@@ -725,8 +725,8 @@ export default function AdminTeacher() {
         return students.filter(s => {
             const term = searchTerm.toLowerCase();
             const matchSearch = !term ||
-                s.name.toLowerCase().includes(term) ||
-                s.usn.toLowerCase().includes(term) ||
+                (s.name || '').toLowerCase().includes(term) ||
+                (s.usn || '').toLowerCase().includes(term) ||
                 (s.phone || '').includes(term) ||
                 (s.email || '').toLowerCase().includes(term);
             const matchClass = filterClass === 'All' || s.class === filterClass;
@@ -794,11 +794,11 @@ export default function AdminTeacher() {
 
     const handleEdit = (student) => {
         setFormData({
-            name: student.name, usn: student.usn, phone: student.phone || '',
-            email: student.email || '', class: student.class, section: student.section,
+            name: student.name || '', usn: student.usn || '', phone: student.phone || '',
+            email: student.email || '', class: student.class || 'BCA', section: student.section || 'A',
             rollNo: student.rollNo || '', joinYear: student.joinYear || '2026',
             passoutYear: student.passoutYear || '2027', parentPhone: student.parentPhone || '',
-            status: student.status, notes: student.notes || '',
+            status: student.status || 'Active', notes: student.notes || '',
         });
         setEditingId(student.id);
         setErrors({});
@@ -1390,22 +1390,22 @@ export default function AdminTeacher() {
                                                     <div className="flex items-center gap-2 md:gap-3 min-w-0">
                                                         <div className={`w-8 md:w-9 h-8 md:h-9 rounded-lg md:rounded-xl flex items-center justify-center text-xs md:text-sm font-bold text-white shrink-0
                                       bg-gradient-to-br ${['from-blue-500 to-indigo-600', 'from-purple-500 to-pink-600', 'from-emerald-500 to-teal-600', 'from-amber-500 to-orange-600'][idx % 4]}`}>
-                                                            {student.name.charAt(0).toUpperCase()}
+                                                            {(student.name || '?').charAt(0).toUpperCase()}
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <p className="font-semibold text-slate-800 text-xs md:text-sm truncate">{student.name}</p>
+                                                            <p className="font-semibold text-slate-800 text-xs md:text-sm truncate">{student.name || 'Unnamed'}</p>
                                                             {student.email && <p className="text-xs text-slate-400 truncate">{student.email}</p>}
                                                         </div>
                                                     </div>
                                                 </td>
 
                                                 <td className="px-2 md:px-4 py-2.5 md:py-3.5">
-                                                    <span className="font-mono text-xs md:text-sm font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-lg">{student.usn.slice(0, 5)}</span>
+                                                    <span className="font-mono text-xs md:text-sm font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-lg">{student.usn ? student.usn.slice(0, 5) : '—'}</span>
                                                 </td>
 
                                                 <td className="px-2 md:px-4 py-2.5 md:py-3.5">
                                                     <span className="font-semibold text-slate-700 bg-slate-100 px-2 py-1 rounded-lg text-xs">
-                                                        {student.class}-{student.section}
+                                                        {student.class || '—'}-{student.section || '—'}
                                                     </span>
                                                 </td>
 
